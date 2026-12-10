@@ -4,6 +4,28 @@ const createMessage = document.querySelector("#create-message");
 const historyMessage = document.querySelector("#history-message");
 const historyList = document.querySelector("#history");
 const health = document.querySelector("#health");
+const themeToggle = document.querySelector("#theme-toggle");
+
+function setTheme(isDark) {
+    document.body.classList.toggle("dark", isDark);
+    themeToggle.textContent = isDark ? "☀ Light" : "☾ Dark";
+    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    try {
+        localStorage.setItem("transfer-theme", isDark ? "dark" : "light");
+    } catch {
+        // The toggle still works when browser storage is unavailable.
+    }
+}
+
+try {
+    setTheme(localStorage.getItem("transfer-theme") === "dark");
+} catch {
+    setTheme(false);
+}
+
+themeToggle.addEventListener("click", () => {
+    setTheme(!document.body.classList.contains("dark"));
+});
 
 function showMessage(element, message, isError = false) {
     element.textContent = message;
