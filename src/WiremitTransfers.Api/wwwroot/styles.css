@@ -1,0 +1,47 @@
+:root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; color: #172a22; background: #f4f7f4; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.header { background: #fff; border-bottom: 1px solid #e1ebe4; }
+.header-inner { max-width: 1120px; margin: auto; padding: 19px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { color: #153c2a; font-size: 18px; font-weight: 750; text-decoration: none; }
+.brand span { margin-left: 7px; padding: 4px 7px; color: #3e7152; background: #e8f4eb; border-radius: 5px; font-size: 10px; letter-spacing: .08em; vertical-align: middle; }
+.health { color: #486357; font-size: 13px; text-align: right; }
+.container { max-width: 1120px; margin: auto; padding: 0 24px; }
+.intro { padding: 50px 0 32px; }
+.intro h1 { margin: 8px 0 10px; font-size: clamp(30px, 4vw, 42px); letter-spacing: -.04em; line-height: 1.1; }
+.intro > p:last-child, .hint { color: #64776b; line-height: 1.6; }
+.intro > p:last-child { margin: 0; }
+.eyebrow { margin: 0; color: #46815d; font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.layout { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(320px, 1.1fr); gap: 22px; align-items: start; }
+.card { background: white; border: 1px solid #e0eae2; border-radius: 16px; padding: 26px; box-shadow: 0 8px 25px rgba(32, 70, 46, .04); }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+h2 { margin: 6px 0 0; font-size: 21px; letter-spacing: -.02em; }
+.hint { margin: 12px 0 22px; font-size: 14px; }
+.pill { background: #eff7f0; color: #397452; padding: 7px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+form label { display: block; color: #314a3a; font-size: 13px; font-weight: 650; }
+input, select { width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid #d5e1d8; border-radius: 8px; background: white; color: #203b2a; font: inherit; }
+input:focus, select:focus, button:focus-visible { outline: 3px solid #a4dcb2; outline-offset: 2px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.help { color: #73857a; font-size: 12px; line-height: 1.5; }
+button { border-radius: 8px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+.primary { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 13px 15px; color: #fff; background: #236943; border: 1px solid #236943; }
+.primary:hover { background: #195337; }
+.secondary { min-height: 42px; padding: 10px 14px; color: #24663f; background: white; border: 1px solid #bdd7c4; }
+.secondary:hover { background: #f0f7f1; }
+.sample { margin-top: 22px; padding: 14px; border-radius: 9px; background: #f3f8f3; color: #557060; font-size: 12px; line-height: 1.75; }
+.sample strong { color: #365d43; }
+.history-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.history-list { border-top: 1px solid #edf2ee; margin-top: 18px; }
+.transfer { display: flex; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid #edf2ee; }
+.transfer-title { font-weight: 700; font-size: 14px; }
+.transfer-detail { color: #6d8073; font-size: 12px; margin-top: 5px; line-height: 1.6; }
+.transfer-side { text-align: right; flex-shrink: 0; }
+.status { color: #416a50; font-size: 11px; font-weight: 750; text-transform: uppercase; }
+.cancel { display: block; margin: 8px 0 0 auto; padding: 0; border: 0; background: transparent; color: #a84839; font-size: 12px; text-decoration: underline; }
+.message { margin-top: 14px; font-size: 13px; line-height: 1.5; color: #236943; }
+.message.error { color: #a13b31; }
+.empty { padding: 24px 0; color: #73857a; font-size: 14px; }
+footer { padding: 32px 0; text-align: center; color: #829489; font-size: 12px; }
+@media (max-width: 740px) { .layout { grid-template-columns: 1fr; } .intro { padding-top: 34px; } }
+@media (max-width: 440px) { .header-inner { align-items: flex-start; } .card { padding: 20px; } .history-controls { grid-template-columns: 1fr 1fr; } .history-controls button { grid-column: 1 / -1; } }

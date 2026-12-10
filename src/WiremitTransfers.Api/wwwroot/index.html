@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transfer service demo</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <a class="brand" href="/">Transfer service <span>DEMO</span></a>
+            <span class="health" id="health" role="status">Checking connection...</span>
+        </div>
+    </header>
+    <main class="container">
+        <section class="intro">
+            <p class="eyebrow">WIREMIT PRACTICAL</p>
+            <h1>Transfers, made simple.</h1>
+            <p>Create and review sample USD transfers using the transfer API.</p>
+        </section>
+        <div class="layout">
+            <section class="card">
+                <div class="section-heading">
+                    <div><p class="eyebrow">NEW TRANSFER</p><h2>Send a transfer</h2></div>
+                    <span class="pill">USD</span>
+                </div>
+                <p class="hint">Use the fictional customer and recipient IDs from the sample data.</p>
+                <form id="transfer-form">
+                    <div class="field-row">
+                        <label>Customer ID
+                            <input name="customerId" type="number" min="1" step="1" value="1" required>
+                        </label>
+                        <label>Recipient ID
+                            <input name="recipientId" type="number" min="1" step="1" value="1" required>
+                        </label>
+                    </div>
+                    <label>Amount (USD)
+                        <input name="amount" type="number" min="10" max="1000" step="0.01" value="100.00" required>
+                    </label>
+                    <p class="help">Between $10 and $1,000. Fee: 3%, minimum $2.</p>
+                    <button type="submit" class="primary">Create transfer <span aria-hidden="true">→</span></button>
+                </form>
+                <div id="create-message" class="message" role="status" aria-live="polite"></div>
+                <div class="sample"><strong>Sample IDs</strong><br>Customer 1: recipients 1 and 2<br>Customer 2: recipients 3 and 4</div>
+            </section>
+            <section class="card history-card">
+                <div class="section-heading">
+                    <div><p class="eyebrow">ACTIVITY</p><h2>Transfer history</h2></div>
+                </div>
+                <p class="hint">Find a customer’s transfers and cancel pending ones.</p>
+                <form id="history-form" class="history-controls">
+                    <label>Customer ID
+                        <input name="customerId" type="number" min="1" step="1" value="1" required>
+                    </label>
+                    <label>Status
+                        <select name="status">
+                            <option value="">All statuses</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="PAID">Paid</option>
+                            <option value="FAILED">Failed</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="secondary">Refresh</button>
+                </form>
+                <p class="help">Refresh to see changes made through the terminal.</p>
+                <div id="history-message" class="message" role="status" aria-live="polite"></div>
+                <div id="history" class="history-list"></div>
+            </section>
+        </div>
+        <footer>Demo only · Fictional data · No real payments are processed</footer>
+    </main>
+</body>
+</html>
