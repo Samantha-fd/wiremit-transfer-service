@@ -83,13 +83,19 @@ Get-Content database/queries.sql | docker compose exec -T database sh -c 'psql -
 
 ## Decisions and assumptions
 
-The focus is backend engineering: validation, a reusable fee calculation and automated tests. ASP.NET Core provides the HTTP API; Npgsql executes parameterised SQL against PostgreSQL. The database also enforces recipient ownership.
+The focus is backend engineering: validation, a reusable fee calculation and automated tests.
+
+I used C# and ASP.NET Core to build a controller-based API. C#'s `decimal` type supports accurate decimal calculations for monetary amounts. PostgreSQL provides the relational database and constraints, including recipient ownership. Npgsql runs parameterised SQL, and xUnit tests the fee calculation and API behaviour.
 
 - Wiremit specifies amounts from USD 10.00 to USD 1,000.00 inclusive and a fee of 3% with a USD 2.00 minimum.
 - We assume amounts may have at most two decimal places and fees are rounded to cents with midpoint ties away from zero.
 - The monthly query uses Harare time and includes all transfer statuses. It is not a report of completed payments or realised revenue.
 - Unknown customers have an empty transfer history. Status filters use the uppercase status names.
 - Database initialisation scripts run only on a new database volume.
+
+## AI assistance
+
+I used OpenAI Codex for implementation and testing.
 
 ## Limitations and next steps
 
