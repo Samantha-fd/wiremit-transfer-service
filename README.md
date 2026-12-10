@@ -31,6 +31,17 @@ dotnet test WiremitTransfers.sln
 
 The sample data uses fictional names. Customer 1 owns recipients 1 and 2; customer 2 owns recipients 3 and 4. Customer 3 has no transfers.
 
+## Database relationships
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ RECIPIENTS : saves
+    CUSTOMERS ||--o{ TRANSFERS : sends
+    RECIPIENTS ||--o{ TRANSFERS : receives
+```
+
+Each recipient belongs to one customer. Each transfer refers to one customer and one of that customer's recipients. A customer can have no transfers.
+
 ## SQL queries
 
 `database/queries.sql` contains the three requested queries. With the containers running, execute them in PowerShell:
