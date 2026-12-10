@@ -15,6 +15,8 @@ Open http://localhost:8080 to use the demo page. The API is available at the sam
 
 The page can create transfers, show a customer's history and cancel pending transfers. It uses the same API as the terminal: select the customer and click **Refresh** to see changes made from either place. This is a demonstration using fictional data; it does not process real payments.
 
+The page's HTML, CSS and JavaScript are in `src/WiremitTransfers.Api/wwwroot/frontend`. The API serves these files, so no separate frontend server is needed.
+
 ## Run tests
 
 Install the .NET 10 SDK, then run:
