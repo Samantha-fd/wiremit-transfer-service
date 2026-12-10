@@ -13,6 +13,7 @@ const pageSize = 8;
 let transfers = [];
 let currentPage = 1;
 let historyRequest = 0;
+let pendingTransferKey = null;
 
 function setTheme(isDark) {
     document.body.classList.toggle("dark", isDark);
@@ -60,6 +61,10 @@ async function checkHealth() {
     }
 }
 
+transferForm.addEventListener("input", () => {
+    pendingTransferKey = null;
+});
+
 transferForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = transferForm.querySelector("button");
@@ -71,11 +76,13 @@ transferForm.addEventListener("submit", async (event) => {
     const amount = Number(transferForm.elements.amount.value);
 
     try {
+        pendingTransferKey ??= crypto.randomUUID();
         const transfer = await request("/transfers", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "Idempotency-Key": pendingTransferKey },
             body: JSON.stringify({ customerId, recipientId, amount })
         });
+        pendingTransferKey = null;
         showMessage(createMessage,
             `Transfer #${transfer.id} created. Fee: $${transfer.fee.toFixed(2)} · Total: $${transfer.total.toFixed(2)}`);
         historyForm.elements.customerId.value = customerId;

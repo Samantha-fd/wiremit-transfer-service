@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using NpgsqlTypes;
 using WiremitTransfers.Api.Models;
 
 namespace WiremitTransfers.Api.Controllers;
@@ -22,6 +23,21 @@ public class TransfersController(IConfiguration configuration) : ControllerBase
         if (decimal.Round(amount, 2) != amount)
         {
             return BadRequest(new { error = "The amount must have no more than two decimal places." });
+        }
+
+        string? idempotencyKey = null;
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var keyValues))
+        {
+            if (keyValues.Count != 1 || string.IsNullOrWhiteSpace(keyValues[0]))
+            {
+                return BadRequest(new { error = "Provide one non-empty Idempotency-Key." });
+            }
+
+            idempotencyKey = keyValues[0]!.Trim();
+            if (idempotencyKey.Length > 100)
+            {
+                return BadRequest(new { error = "The Idempotency-Key must be at most 100 characters." });
+            }
         }
 
         string? connectionString = configuration.GetConnectionString("Database");
@@ -59,33 +75,48 @@ public class TransfersController(IConfiguration configuration) : ControllerBase
         decimal total = amount + fee;
 
         await using var insertCommand = new NpgsqlCommand(
-            @"INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status)
-              VALUES (@customerId, @recipientId, @amount, @fee, @total, 'PENDING')
-              RETURNING id, created_at", connection);
+            @"INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status, idempotency_key)
+              VALUES (@customerId, @recipientId, @amount, @fee, @total, 'PENDING', @idempotencyKey)
+              ON CONFLICT (idempotency_key) DO NOTHING
+              RETURNING id, customer_id, recipient_id, amount, fee, total, status, created_at", connection);
         insertCommand.Parameters.AddWithValue("customerId", request.CustomerId.Value);
         insertCommand.Parameters.AddWithValue("recipientId", request.RecipientId.Value);
         insertCommand.Parameters.AddWithValue("amount", amount);
         insertCommand.Parameters.AddWithValue("fee", fee);
         insertCommand.Parameters.AddWithValue("total", total);
+        insertCommand.Parameters.AddWithValue("idempotencyKey", NpgsqlDbType.Varchar,
+            (object?)idempotencyKey ?? DBNull.Value);
 
-        await using var reader = await insertCommand.ExecuteReaderAsync();
-        await reader.ReadAsync();
-        int transferId = reader.GetInt32(0);
-        DateTime createdAt = reader.GetDateTime(1);
-
-        var transfer = new
+        await using (var reader = await insertCommand.ExecuteReaderAsync())
         {
-            id = transferId,
-            customerId = request.CustomerId.Value,
-            recipientId = request.RecipientId.Value,
-            amount,
-            fee,
-            total,
-            status = "PENDING",
-            createdAt
-        };
+            if (await reader.ReadAsync())
+            {
+                Transfer transfer = TransferReader.Read(reader);
+                return Created($"/transfers/{transfer.Id}", transfer);
+            }
+        }
 
-        return Created($"/transfers/{transferId}", transfer);
+        await using var existingCommand = new NpgsqlCommand(
+            @"SELECT id, customer_id, recipient_id, amount, fee, total, status, created_at
+              FROM transfers WHERE idempotency_key = @idempotencyKey", connection);
+        existingCommand.Parameters.AddWithValue("idempotencyKey", idempotencyKey!);
+        await using var existingReader = await existingCommand.ExecuteReaderAsync();
+        if (!await existingReader.ReadAsync())
+        {
+            return StatusCode(500, new { error = "Could not find the existing transfer." });
+        }
+
+        Transfer existing = TransferReader.Read(existingReader);
+        if (existing.CustomerId != request.CustomerId.Value ||
+            existing.RecipientId != request.RecipientId.Value || existing.Amount != amount)
+        {
+            return Conflict(new { error = "This Idempotency-Key was already used for a different transfer." });
+        }
+
+        // Replay the original creation response, even if the transfer was later cancelled.
+        Response.Headers["Idempotency-Replayed"] = "true";
+        Transfer original = existing with { Status = "PENDING" };
+        return Created($"/transfers/{original.Id}", original);
     }
 
     [HttpGet("{id:int}")]

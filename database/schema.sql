@@ -19,5 +19,8 @@ CREATE TABLE transfers (
     total NUMERIC(10, 2) NOT NULL CHECK (total = amount + fee),
     status TEXT NOT NULL CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    idempotency_key VARCHAR(100),
     FOREIGN KEY (customer_id, recipient_id) REFERENCES recipients(customer_id, id)
 );
+
+CREATE UNIQUE INDEX transfers_idempotency_key_idx ON transfers (idempotency_key);

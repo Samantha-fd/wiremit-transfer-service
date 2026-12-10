@@ -11,3 +11,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test WiremitTransfers.sln --configuration Release
+      - name: Start service for database-backed tests
+        run: docker compose --env-file .env.example up --build -d
+      - name: Test idempotency
+        run: node tests/integration/idempotency.test.mjs
+      - name: Stop test containers
+        if: always()
+        run: docker compose --env-file .env.example down

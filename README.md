@@ -17,6 +17,16 @@ The page can create transfers, show a customer's history and cancel pending tran
 
 The page's HTML, CSS and JavaScript are in `src/WiremitTransfers.Api/wwwroot/frontend`. The API serves these files, so no separate frontend server is needed.
 
+If you already ran a version from before idempotency was added, update the existing database before starting the new API:
+
+```powershell
+docker compose up -d database
+Get-Content database/migrations/001_add_idempotency.sql | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose up --build -d
+```
+
+This adds a column and index without deleting existing transfers. A newly created database already has them.
+
 ## Run tests
 
 Install the .NET 10 SDK, then run:
@@ -25,6 +35,8 @@ Install the .NET 10 SDK, then run:
 dotnet test WiremitTransfers.sln
 ```
 
+GitHub Actions also starts a fresh database and runs the database-backed idempotency checks in `tests/integration/idempotency.test.mjs`.
+
 ## API endpoints
 
 - `GET /health` checks the database connection.
@@ -32,6 +44,21 @@ dotnet test WiremitTransfers.sln
 - `GET /transfers/{id}` retrieves one transfer.
 - `PATCH /transfers/{id}/cancel` cancels a pending transfer.
 - `GET /customers/{id}/transfers?status=PENDING` lists transfers; the status filter is optional.
+
+### Avoiding duplicate requests
+
+`POST /transfers` accepts an optional `Idempotency-Key` header of up to 100 characters. Generate a new unique key for each new transfer. If a response is lost, retry the same request with the same key and values. The API returns the original creation response and adds `Idempotency-Replayed: true` instead of creating another transfer. Reusing a key for different valid transfer details returns HTTP 409.
+
+For example, in PowerShell:
+
+```powershell
+$key = [guid]::NewGuid().ToString()
+$body = @{ customerId = 1; recipientId = 1; amount = 100.00 } | ConvertTo-Json
+Invoke-WebRequest -Method Post -Uri http://localhost:8080/transfers -ContentType "application/json" -Headers @{ "Idempotency-Key" = $key } -Body $body
+# Retry the same command with the same $key and $body if needed.
+```
+
+The key is optional for compatibility. Requests without one, or requests with different keys, are treated as new transfers. Keys are kept in the database for this demo and are not scoped to signed-in users. A replay returns the original `PENDING` creation response; use `GET /transfers/{id}` for the current status. The demo page reuses its key when retrying an unchanged request in the same page session, but not after a reload.
 
 The sample data uses fictional names. Customer 1 owns recipients 1 and 2; customer 2 owns recipients 3 and 4. Customer 3 has no transfers.
 
@@ -66,4 +93,4 @@ The focus is backend engineering: validation, a reusable fee calculation and aut
 
 ## Limitations and next steps
 
-This is a prototype: it does not authenticate customers, process payments, prevent duplicate requests or maintain a financial ledger. Add authentication and authorisation, idempotency, monitoring and audit records before considering a production system. Add database-backed automated integration tests for successful and failed transfer flows.
+This is a prototype: it does not authenticate customers, process payments or maintain a financial ledger. The optional key prevents duplicate retries only when clients reuse it. Add authentication and authorisation, per-customer key scoping and expiry, monitoring and audit records before considering a production system. Expand database-backed tests to cover more transfer flows.
