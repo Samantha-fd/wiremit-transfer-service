@@ -1,0 +1,54 @@
+# Wiremit Transfer Service
+
+A small ASP.NET Core API for creating, viewing and cancelling USD transfers. It uses PostgreSQL and C# decimal arithmetic.
+
+## Start the service
+
+Install Docker Desktop and Docker Compose. From this directory, copy `.env.example` to `.env` and choose a local-only password:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+The API is available at http://localhost:8080. The database scripts run automatically when the database volume is first created; restarting an existing volume does not reload sample data. To stop the service, press Ctrl+C and run `docker compose down`.
+
+## Run tests
+
+Install the .NET 10 SDK, then run:
+
+```powershell
+dotnet test WiremitTransfers.sln
+```
+
+## API endpoints
+
+- `GET /health` checks the database connection.
+- `POST /transfers` accepts JSON such as `{"customerId":1,"recipientId":1,"amount":100.00}`.
+- `GET /transfers/{id}` retrieves one transfer.
+- `PATCH /transfers/{id}/cancel` cancels a pending transfer.
+- `GET /customers/{id}/transfers?status=PENDING` lists transfers; the status filter is optional.
+
+The sample data uses fictional names. Customer 1 owns recipients 1 and 2; customer 2 owns recipients 3 and 4. Customer 3 has no transfers.
+
+## SQL queries
+
+`database/queries.sql` contains the three requested queries. With the containers running, execute them in PowerShell:
+
+```powershell
+Get-Content database/queries.sql | docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+## Decisions and assumptions
+
+The focus is backend engineering: validation, a reusable fee calculation and automated tests. ASP.NET Core provides the HTTP API; Npgsql executes parameterised SQL against PostgreSQL. The database also enforces recipient ownership.
+
+- Amounts must be from USD 10.00 to USD 1,000.00 inclusive and have at most two decimal places.
+- Fees are 3% with a USD 2.00 minimum, rounded to cents with midpoint ties away from zero.
+- The monthly query uses Harare time and includes all transfer statuses. It is not a report of completed payments or realised revenue.
+- Unknown customers have an empty transfer history. Status filters use the uppercase status names.
+- Database initialisation scripts run only on a new database volume.
+
+## Limitations and next steps
+
+This is a prototype: it does not authenticate customers, process payments, prevent duplicate requests or maintain a financial ledger. Add authentication and authorisation, idempotency, monitoring and audit records before considering a production system. Add database-backed automated integration tests for successful and failed transfer flows.
