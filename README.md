@@ -13,7 +13,7 @@ docker compose up --build
 
 Open http://localhost:8080 to use the demo page. The API is available at the same address. The database scripts run automatically when the database volume is first created; restarting an existing volume does not reload sample data. To stop the service, press Ctrl+C and run `docker compose down`.
 
-The page can create transfers, show a customer's history and cancel pending transfers. It uses the same API as the terminal: select the customer and click **Refresh** to see changes made from either place. This is a demonstration using fictional data; it does not process real payments.
+The page can create transfers, show a customer's history and cancel pending transfers. The status filter updates the history automatically; the page shows up to eight transfers at a time. It uses the same API as the terminal: select the customer and click **Refresh** to see changes made from either place. This is a demonstration using fictional data; it does not process real payments.
 
 The page's HTML, CSS and JavaScript are in `src/WiremitTransfers.Api/wwwroot/frontend`. The API serves these files, so no separate frontend server is needed.
 
