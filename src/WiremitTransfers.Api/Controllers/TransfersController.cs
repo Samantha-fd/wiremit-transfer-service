@@ -87,4 +87,67 @@ public class TransfersController(IConfiguration configuration) : ControllerBase
 
         return Created($"/transfers/{transferId}", transfer);
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetTransfer(int id)
+    {
+        string? connectionString = configuration.GetConnectionString("Database");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return StatusCode(503, new { error = "Database connection is not configured." });
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            @"SELECT id, customer_id, recipient_id, amount, fee, total, status, created_at
+              FROM transfers WHERE id = @id", connection);
+        command.Parameters.AddWithValue("id", id);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            return NotFound();
+        }
+
+        return Ok(TransferReader.Read(reader));
+    }
+
+    [HttpPatch("{id:int}/cancel")]
+    public async Task<IActionResult> CancelTransfer(int id)
+    {
+        string? connectionString = configuration.GetConnectionString("Database");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return StatusCode(503, new { error = "Database connection is not configured." });
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            @"UPDATE transfers SET status = 'CANCELLED'
+              WHERE id = @id AND status = 'PENDING'
+              RETURNING id, customer_id, recipient_id, amount, fee, total, status, created_at", connection);
+        command.Parameters.AddWithValue("id", id);
+
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            if (await reader.ReadAsync())
+            {
+                return Ok(TransferReader.Read(reader));
+            }
+        }
+
+        await using var existsCommand = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM transfers WHERE id = @id)", connection);
+        existsCommand.Parameters.AddWithValue("id", id);
+        bool transferExists = (bool)(await existsCommand.ExecuteScalarAsync())!;
+
+        if (!transferExists)
+        {
+            return NotFound();
+        }
+
+        return Conflict(new { error = "Only pending transfers can be cancelled." });
+    }
 }
